@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>비공개 단톡방</title>
+  <style>
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background: #f6f6f6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      padding: 0;
+    }
+    #login, #chat {
+      width: 90%;
+      max-width: 480px;
+      margin-top: 60px;
+      display: none;
+      text-align: center;
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    input, button {
+      padding: 10px;
+      margin: 6px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 80%;
+    }
+    button {
+      background: #3b82f6;
+      color: white;
+      font-weight: bold;
+      border: none;
+    }
+    button:hover { background: #2563eb; }
+    #chatbox {
+      height: 60vh;
+      overflow-y: auto;
+      background: #fafafa;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .msg {
+      margin: 6px 0;
+      padding: 8px 12px;
+      border-radius: 15px;
+      max-width: 80%;
+      word-break: break-word;
+    }
+    .mine { background: #d1f7d6; align-self: flex-end; }
+    .theirs { background: #e5e5e5; }
+  </style>
+</head>
+<body>
+
+  <div id="login">
+    <h2>🔒 비공개 단톡방</h2>
+    <input id="roomCode" placeholder="방 코드 입력 (secretroom123)" /><br>
+    <input id="nickname" placeholder="닉네임" /><br>
+    <button onclick="enterChat()">입장하기</button>
+  </div>
+
+  <div id="chat">
+    <h3 id="roomTitle"></h3>
+    <div id="chatbox"></div>
+    <input id="messageInput" placeholder="메시지 입력..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button onclick="sendMessage()">전송</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-WuRROHqV9SjsfQvDVR7Rv0_m0ZPgWnc",
+      authDomain: "chat-demo-secretroom.firebaseapp.com",
+      databaseURL: "https://chat-demo-secretroom-default-rtdb.firebaseio.com",
+      projectId: "chat-demo-secretroom",
+      storageBucket: "chat-demo-secretroom.appspot.com",
+      messagingSenderId: "1078123456789",
+      appId: "1:1078123456789:web:demo12345"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const loginDiv = document.getElementById("login");
+    const chatDiv = document.getElementById("chat");
+    const chatbox = document.getElementById("chatbox");
+
+    let nickname = "";
+    let room = "";
+
+    loginDiv.style.display = "block";
+
+    window.enterChat = function () {
+      const inputCode = document.getElementById("roomCode").value.trim();
+      nickname = document.getElementById("nickname").value.trim();
+      if (inputCode !== "secretroom123") return alert("❌ 방 코드가 틀렸어요!");
+      if (!nickname) return alert("닉네임을 입력해주세요!");
+
+      room = "secretroom123";
+      loginDiv.style.display = "none";
+      chatDiv.style.display = "block";
+      document.getElementById("roomTitle").innerText = `비공개방 (${room})`;
+
+      const chatRef = ref(db, `rooms/${room}`);
+      onChildAdded(chatRef, data => {
+        const msg = data.val();
+        const div = document.createElement("div");
+        div.classList.add("msg", msg.name === nickname ? "mine" : "theirs");
+        div.textContent = `${msg.name}: ${msg.text}`;
+        chatbox.appendChild(div);
+        chatbox.scrollTop = chatbox.scrollHeight;
+      });
+    };
+
+    window.sendMessage = function () {
+      const msg = document.getElementById("messageInput").value.trim();
+      if (!msg) return;
+      push(ref(db, `rooms/${room}`), { name: nickname, text: msg });
+      document.getElementById("messageInput").value = "";
+    };
+  </script>
+</body>
+</html>
